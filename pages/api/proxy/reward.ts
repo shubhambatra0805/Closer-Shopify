@@ -1,6 +1,7 @@
 import { NextApiRequest, NextApiResponse } from 'next';
+import type { Session } from '@shopify/shopify-api';
 import shopify from '../../../lib/shopify';
-import { loadSession } from '../../../lib/session-storage';
+import { getValidOfflineSession } from '../../../lib/shopify-token';
 
 const METAFIELD_NAMESPACE = 'reward_message_app';
 const METAFIELD_KEY = 'enabled';
@@ -18,7 +19,13 @@ export default async function handler(
     }
 
     // Load session for this shop
-    const session = await loadSession(shop);
+    let session: Session | undefined;
+    try {
+      session = await getValidOfflineSession(shop);
+    } catch (error) {
+      console.error('Failed to validate Shopify proxy session:', error);
+      return res.status(503).send('<!-- Shopify session validation unavailable -->');
+    }
 
     if (!session || !session.accessToken) {
       return res.status(200).send('<!-- Not authenticated -->');

@@ -4,6 +4,7 @@ import cookie from 'cookie';
 import Cryptr from 'cryptr';
 import { Session } from '@shopify/shopify-api';
 import shopify from './shopify';
+import { getValidOfflineSession } from './shopify-token';
 
 const cryptr = new Cryptr(process.env.ENCRYPTION_SECRET || 'default-secret-key');
 
@@ -30,40 +31,28 @@ export async function getSessionFromRequest(req: NextApiRequest) {
       // Only try to decode if token is not empty/undefined
       if (token && token !== 'undefined' && token.length > 10) {
         console.log('🔐 getSessionFromRequest - Attempting to decode session token...');
+        let payload;
         try {
-          // Verify and decode the session token
-          const payload = await shopify.session.decodeSessionToken(token);
-          console.log('🔐 getSessionFromRequest - Token decoded, payload dest:', payload?.dest);
-          
-          if (payload && payload.dest) {
-            // Extract shop from the token's dest claim
-            const shopDomain = payload.dest.replace('https://', '');
-            console.log('🔐 getSessionFromRequest - Shop domain from token:', shopDomain);
-            
-            // Try to load existing session for this shop
-            const sessionId = `offline_${shopDomain}`;
-            console.log('🔐 getSessionFromRequest - Looking for session ID:', sessionId);
-            let session = await loadSession(sessionId);
-            
-            if (session) {
-              console.log('✅ getSessionFromRequest - Session loaded from storage for shop:', shopDomain);
-              console.log('✅ getSessionFromRequest - Session has accessToken:', !!session.accessToken);
-              return session;
-            }
-            
-            // If no stored session, create a minimal session from the token
-            console.log('⚠️ getSessionFromRequest - No stored session, creating minimal session for:', shopDomain);
-            return new Session({
-              id: sessionId,
-              shop: shopDomain,
-              state: '',
-              isOnline: false,
-            });
-          }
+          payload = await shopify.session.decodeSessionToken(token);
         } catch (tokenError) {
-          // Token decode failed, fall through to cookie-based auth
           console.log('❌ getSessionFromRequest - Token decode failed:', tokenError);
           console.log('🔄 getSessionFromRequest - Falling back to cookie auth');
+        }
+
+        if (payload?.dest) {
+          const shopDomain = payload.dest.replace(/^https:\/\//, '');
+          const sessionId = `offline_${shopDomain}`;
+          const session = await getValidOfflineSession(shopDomain);
+          if (session) {
+            return session;
+          }
+
+          return new Session({
+            id: sessionId,
+            shop: shopDomain,
+            state: '',
+            isOnline: false,
+          });
         }
       } else {
         console.log('⚠️ getSessionFromRequest - Token invalid or too short');
@@ -106,8 +95,22 @@ export async function getSessionFromRequest(req: NextApiRequest) {
         }
       }
       
-      console.log('🔐 getSessionFromRequest - Final result:', session ? `Session found for ${session.shop}` : 'No session');
-      return session;
+      if (!session) {
+        return null;
+      }
+
+      const validSession = await getValidOfflineSession(session.shop);
+      if (validSession) {
+        return validSession;
+      }
+
+      return new Session({
+        id: session.id,
+        shop: session.shop,
+        state: session.state,
+        isOnline: false,
+        scope: session.scope,
+      });
     }
     
     // For external calls, return null (token will be fetched from Firestore)

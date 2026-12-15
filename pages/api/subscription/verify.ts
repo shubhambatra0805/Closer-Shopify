@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import shopify from '../../../lib/shopify';
-import { loadSession } from '../../../lib/session-storage';
+import { getValidOfflineSession } from '../../../lib/shopify-token';
+import { validateShopDomain } from '../../../lib/auth-helpers';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
@@ -10,28 +11,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     const { shop } = req.body;
 
-    if (!shop) {
+    if (!shop || typeof shop !== 'string' || !validateShopDomain(shop)) {
       return res.status(400).json({ error: 'Shop parameter required' });
     }
 
-    // Load session for this shop from your session storage
-    const sessionId = shopify.session.getOfflineId(shop);
-    const session = await loadSession(sessionId);
-
-    if (!session) {
-      // Try loading by shop name directly
-      const sessionByShop = await loadSession(shop);
-      if (!sessionByShop) {
-        return res.status(401).json({ 
-          subscribed: false, 
-          error: 'No active session' 
-        });
-      }
-    }
-
-    const activeSession = session || await loadSession(shop);
+    const activeSession = await getValidOfflineSession(shop);
     if (!activeSession) {
-      return res.status(401).json({ subscribed: false });
+      return res.status(401).json({ subscribed: false, error: 'No active session' });
     }
 
     const client = new shopify.clients.Rest({ session: activeSession });

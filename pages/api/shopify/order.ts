@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getSessionFromRequest, validateShopDomain } from '../../../lib/auth-helpers';
+import { SHOPIFY_API_VERSION } from '../../../lib/shopify-api-version';
 
 // Query a few common fields; extend as needed
 const ORDER_QUERY = `query getOrder($id: ID!) {
@@ -52,17 +53,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   // Prefer using stored session access token if available; fall back to env admin token
-  const accessToken = (session as any).accessToken || process.env.SHOPIFY_ADMIN_TOKEN;
+  const accessToken = session.accessToken ||
+    (process.env.NODE_ENV !== 'production' ? process.env.SHOPIFY_ADMIN_TOKEN : undefined);
   if (!accessToken) {
-    console.error('No access token found for shop:', shop, 'sessionAccessTokenPresent:', !!(session as any).accessToken, 'envAdminTokenPresent:', !!process.env.SHOPIFY_ADMIN_TOKEN);
-    return res.status(401).json({ error: 'Unauthorized: no access token available for this shop. Please reinstall the app or set SHOPIFY_ADMIN_TOKEN for development testing.', shop });
+    console.error('No access token found for shop:', shop);
+    return res.status(401).json({ error: 'Unauthorized: no valid access token available for this shop.', shop });
   }
 
   try {
     const gqlBody = { query: ORDER_QUERY, variables: { id: orderId } };
     console.log('Shopify GraphQL - sending payload for shop:', shop, { queryName: 'getOrder', variables: gqlBody.variables });
 
-    const response = await fetch(`https://${shop}/admin/api/2024-10/graphql.json`, {
+    const response = await fetch(`https://${shop}/admin/api/${SHOPIFY_API_VERSION}/graphql.json`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

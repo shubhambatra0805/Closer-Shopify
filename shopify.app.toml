@@ -6,7 +6,7 @@ application_url = "https://closer-qq8c.vercel.app"
 embedded = true 
 
 [webhooks]
-api_version = "2025-10"
+api_version = "2026-10"
 
 # App lifecycle webhook
 [[webhooks.subscriptions]]

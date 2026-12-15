@@ -1,7 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { Session } from '@shopify/shopify-api';
-import { storeSession, loadSession } from '../../../lib/session-storage';
 import { getSessionFromRequest } from '../../../lib/auth-helpers';
+import { getValidOfflineSession } from '../../../lib/shopify-token';
 
 /**
  * Endpoint to check session health and fix if needed
@@ -29,7 +28,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const offlineSessionId = `offline_${currentSession.shop}`;
     console.log('🔧 Fix session: Checking Firebase for session:', offlineSessionId);
     
-    const storedSession = await loadSession(offlineSessionId);
+    const storedSession = await getValidOfflineSession(currentSession.shop);
     
     if (!storedSession) {
       console.log('🔧 Fix session: ❌ No session in Firebase - need re-auth');

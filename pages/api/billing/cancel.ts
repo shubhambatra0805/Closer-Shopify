@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import shopify from '../../../lib/shopify';
 import { getSessionFromRequest } from '../../../lib/auth-helpers';
+import { getValidOfflineSession } from '../../../lib/shopify-token';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
@@ -17,8 +18,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // If no access token, try to load the offline session directly
     let workingSession = session;
     if (!session.accessToken) {
-      const { loadSession } = await import('../../../lib/session-storage');
-      const offlineSession = await loadSession(`offline_${session.shop}`);
+      const offlineSession = await getValidOfflineSession(session.shop);
       
       if (!offlineSession || !offlineSession.accessToken) {
         return res.status(401).json({ 

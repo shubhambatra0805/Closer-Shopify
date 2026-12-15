@@ -1,3 +1,5 @@
+import { SHOPIFY_API_VERSION } from './shopify-api-version';
+
 export const APP_CONFIG = {
   name: 'Reward Message App',
   version: '1.0.0',
@@ -17,7 +19,7 @@ export const APP_CONFIG = {
 } as const;
 
 export const SHOPIFY_CONFIG = {
-  apiVersion: process.env.SHOPIFY_API_VERSION || '2024-01',
+  apiVersion: SHOPIFY_API_VERSION,
   scopes: (process.env.SHOPIFY_SCOPES || 'read_orders').split(','),
 } as const;
 

@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import shopify from '../../../lib/shopify';
 import { getSessionFromRequest } from '../../../lib/auth-helpers';
+import { getValidOfflineSession } from '../../../lib/shopify-token';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
@@ -24,63 +25,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     console.log('Billing create: Session found for shop:', session.shop);
     console.log('Billing create: Session has accessToken:', !!session.accessToken);
     
-    // If no access token, try to load the offline session directly
+    // Session-token requests can identify the shop without carrying an Admin API token.
     let workingSession = session;
     if (!session.accessToken) {
-      console.log('Billing create: No access token, attempting to load offline session...');
-      const { loadSession } = await import('../../../lib/session-storage');
-      
-      // Try multiple session ID formats
-      const possibleSessionIds = [
-        `offline_${session.shop}`,
-        session.shop, // Sometimes stored without offline_ prefix
-        `${session.shop}`, // Just the shop domain
-      ];
-      
-      let offlineSession = null;
-      for (const sessionId of possibleSessionIds) {
-        console.log('Billing create: Trying session ID:', sessionId);
-        offlineSession = await loadSession(sessionId);
-        if (offlineSession) {
-          console.log('Billing create: Found session with ID:', sessionId);
-          break;
-        }
-      }
-      
+      const offlineSession = await getValidOfflineSession(session.shop);
       if (!offlineSession) {
-        console.log('Billing create: No offline session found in storage');
-        console.log('Billing create: Tried session IDs:', possibleSessionIds);
-        
-        // List all sessions in Firestore for debugging
-        try {
-          const { db, collections } = await import('../../../lib/firestore');
-          const sessionsSnapshot = await db.collection(collections.sessions)
-            .where('shop', '==', session.shop)
-            .limit(5)
-            .get();
-          
-          console.log('Billing create: Found', sessionsSnapshot.size, 'sessions for shop in Firestore');
-          sessionsSnapshot.forEach(doc => {
-            console.log('Billing create: Session doc ID:', doc.id, 'Shop:', doc.data().shop);
-          });
-        } catch (listError) {
-          console.error('Billing create: Error listing sessions:', listError);
-        }
-        
         return res.status(401).json({ 
           error: 'Session expired - Please refresh the page or reinstall the app if the issue persists' 
         });
       }
-      
-      if (!offlineSession.accessToken) {
-        console.log('Billing create: Offline session found but has no access token');
-        return res.status(401).json({ 
-          error: 'Invalid session - Please reinstall the app' 
-        });
-      }
-      
+
       workingSession = offlineSession;
-      console.log('Billing create: Using offline session with access token');
     }
 
     console.log('Billing create: Final working session shop:', workingSession.shop);
@@ -125,8 +80,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     console.log('Billing create: Session details:', {
       shop: workingSession.shop,
       hasAccessToken: !!workingSession.accessToken,
-      accessTokenLength: workingSession.accessToken?.length,
-      accessTokenStart: workingSession.accessToken?.substring(0, 10) + '...',
       isOnline: workingSession.isOnline,
       scope: workingSession.scope,
     });

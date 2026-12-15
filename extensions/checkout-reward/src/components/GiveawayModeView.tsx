@@ -1,13 +1,4 @@
-import {
-  View,
-  BlockStack,
-  Text,
-  Image,
-  Divider,
-  TextField,
-  Button,
-  Link,
-} from '@shopify/ui-extensions-react/checkout';
+import '@shopify/ui-extensions/preact';
 
 interface GiveawayModeViewProps {
   settings: {
@@ -32,7 +23,6 @@ interface GiveawayModeViewProps {
 
 export function GiveawayModeView({
   settings,
-  remainingMs,
   formValue,
   setFormValue,
   handleSubmit,
@@ -40,138 +30,73 @@ export function GiveawayModeView({
 }: GiveawayModeViewProps) {
   return (
     <>
-      <BlockStack blockAlignment="center" inlineAlignment="center" spacing="base">
-        <BlockStack spacing="none" blockAlignment="center" inlineAlignment="center" alignment="center">
-          {settings.popupTitle && (
-            <Text size="large" emphasis="bold" alignment="center">
-              {settings.popupTitle}
-            </Text>
-          )}
+      <s-stack alignItems="center" gap="base">
+        <s-stack alignItems="center" gap="none">
+          {settings.popupTitle && <s-heading>{settings.popupTitle}</s-heading>}
           {settings.subtitleTop && (
-            <View style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', marginTop: 6 }}>
-              <Text size="small" appearance="subdued" alignment="center" style={{ textAlign: 'center' }}>
-                {settings.subtitleTop}
-              </Text>
-            </View>
+            <s-text type="small" color="subdued">
+              {settings.subtitleTop}
+            </s-text>
           )}
-        </BlockStack>
-      </BlockStack>
+        </s-stack>
+      </s-stack>
 
-      <Divider />
+      <s-divider />
 
-      {/* Banner */}
-      <View cornerRadius="none" padding="none">
-        <BlockStack spacing="none" blockAlignment="center" inlineAlignment="center" alignment="center" style={{ width: '100%', alignItems: 'center' }}>
-          <Image
-            source={settings?.bannerUrl || "https://closer-qq8c.vercel.app/give-away-banner.jpg"}
+      <s-box borderRadius="none" padding="none">
+        <s-stack alignItems="center" gap="none">
+          <s-image
+            src={settings.bannerUrl || 'https://closer-qq8c.vercel.app/give-away-banner.jpg'}
             alt="Giveaway Banner"
-            fit="cover"
+            objectFit="cover"
           />
-        </BlockStack>
-      </View>
+        </s-stack>
+      </s-box>
 
-      {/* Countdown Timer */}
-      <View padding="tight" cornerRadius="base" background="surface">
-        <BlockStack spacing="tight" inlineAlignment="center">
-          {(() => {
-            const totalSeconds = Math.floor(remainingMs / 1000);
-            const seconds = totalSeconds % 60;
-            const totalMinutes = Math.floor(totalSeconds / 60);
-            const minutes = totalMinutes % 60;
-            const totalHours = Math.floor(totalMinutes / 60);
-            const hours = totalHours % 24;
-            const days = Math.floor(totalHours / 24);
-            const pad = (n: number) => String(n).padStart(2, '0');
-            const formatted = `${pad(days)}d : ${pad(hours)}h : ${pad(minutes)}m`;
+      <s-box background="base" borderRadius="base" padding="small-200">
+        <s-stack alignItems="center" gap="small-200"></s-stack>
+      </s-box>
 
-            return (
-              <View style={{ display: 'inline-block', textAlign: 'center' }}>
-                {/* <View style={{ display: 'block', marginBottom: 6 }}>
-                  <View style={{ display: 'block', width: '100%', textAlign: 'center' }}>
-                    <Text size="medium" emphasis="bold" alignment="center" style={{ display: 'inline-block' }}>
-                      {settings.countdownTitle || 'Giveaway Ends In'}
-                    </Text>
-                  </View>
-
-                  <BlockStack spacing="none" blockAlignment="center" inlineAlignment="center" alignment="center" style={{ width: '100%', alignItems: 'center' }}>
-                    <View style={{ display: 'block', width: '100%', textAlign: 'center', marginTop: 12 }}>
-                      <Text size="large" emphasis="bold" alignment="center" style={{ display: 'inline-block' }}>
-                        {formatted}
-                      </Text>
-                    </View>
-                  </BlockStack>
-                </View> */}
-              </View>
-            );
-          })()}
-        </BlockStack>
-      </View>
-
-      {/* RULES SECTION */}
-      <BlockStack spacing="tight" blockAlignment="center" inlineAlignment="center" alignment="center">
+      <s-stack alignItems="center" gap="small-200">
         {settings.rulesTitle && (
-          <Text size="medium" emphasis="bold" alignment="center">
-            {settings.rulesTitle}
-          </Text>
+          <s-text type="strong">{settings.rulesTitle}</s-text>
         )}
-
         {settings.rulesDescription && (
-          <Text size="small" appearance="subdued" alignment="center" style={{ marginTop: 8 }}>
+          <s-text type="small" color="subdued">
             {settings.rulesDescription}
-          </Text>
+          </s-text>
         )}
-      </BlockStack>
+      </s-stack>
 
-      {/* FORM */}
-      <BlockStack spacing="loose" alignment="center">
+      <s-stack alignItems="center" gap="large-200">
         {settings.formFieldLabel && (
-          <TextField
+          <s-text-field
             label={settings.formFieldLabel}
             value={formValue}
-            onChange={setFormValue}
+            onChange={(event) =>
+              setFormValue(
+                (event.currentTarget as EventTarget & { value: string }).value,
+              )
+            }
             prefix="@"
           />
         )}
-        <BlockStack spacing="none" blockAlignment="center" inlineAlignment="center" alignment="center" style={{ width: '100%', alignItems: 'center' }}>
-          {settings?.redirectUrl ? (
-            <Link to={settings.redirectUrl} external>
-              <Button
-                kind="primary"
-                onPress={handleSubmit}
-                loading={submitting}
-                disabled={submitting}
-                style={{ width: '100%' }}
-              >
-                {settings.submitButtonText || 'Submit Entry'}
-              </Button>
-            </Link>
-          ) : (
-            <Button
-              kind="primary"
-              onPress={handleSubmit}
-              loading={submitting}
-              disabled={submitting}
-              style={{ width: '100%' }}
-            >
-              {settings.submitButtonText || 'Submit Entry'}
-            </Button>
-          )}
-          {settings.subtitleBottom && (
-            <View style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', marginTop: 8 }}>
-              <Text size="small" appearance="subdued" alignment="center" style={{ textAlign: 'center' }}>
-                {settings.subtitleBottom}
-              </Text>
-            </View>
-          )}
-          {/* {settings.socialProofSubtitle && (
-            <View style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', marginTop: 4 }}>
-              <Text size="small" emphasis="bold" alignment="center" style={{ textAlign: 'center' }}>
-                {settings.socialProofSubtitle}
-              </Text>
-            </View>
-          )} */}
-        </BlockStack>
-      </BlockStack>
+        <s-button
+          variant="primary"
+          onClick={handleSubmit}
+          loading={submitting}
+          disabled={submitting}
+          href={settings.redirectUrl}
+          inlineSize="fill"
+        >
+          {settings.submitButtonText || 'Submit Entry'}
+        </s-button>
+        {settings.subtitleBottom && (
+          <s-text type="small" color="subdued">
+            {settings.subtitleBottom}
+          </s-text>
+        )}
+      </s-stack>
     </>
   );
 }

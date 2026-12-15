@@ -1,21 +1,7 @@
-import {
-  reactExtension,
-  View,
-  BlockStack,
-  InlineStack,
-  Image,
-  Text,
-  TextField,
-  Button,
-  useApi,
-  Link,
-  Divider,
-  Icon,
-  // useOrder
-} from '@shopify/ui-extensions-react/checkout';
-
-
-import { useEffect, useState, useRef } from 'react';
+import '@shopify/ui-extensions/preact';
+import { render } from 'preact';
+import { useApi } from '@shopify/ui-extensions/checkout/preact';
+import { useEffect, useState, useRef } from 'preact/hooks';
 
 import { DEFAULT_SETTINGS, SelectedProduct } from '../../../lib/defaultSettings';
 import { BasicModeView } from './components/BasicModeView';
@@ -64,7 +50,8 @@ function ThankYouExtension() {
   // Note: useOrder() is NOT available for purchase.thank-you.block.render target
   // We'll get order/customer data from API context or session token instead
   
-  const { shop, sessionToken } = api;
+  const { sessionToken } = api;
+  const shop = api.shop.myshopifyDomain;
   const [settings, setSettings] = useState<Settings | null>(null);
   const [loading, setLoading] = useState(true);
   const [formValue, setFormValue] = useState('');
@@ -463,12 +450,12 @@ function ThankYouExtension() {
 
 
 
-<View
-    padding="loose"
-    cornerRadius="large"
+<s-box
+    padding="large-200"
+    borderRadius="large-100"
     border="base"
   >
-    <BlockStack spacing="loose">
+    <s-stack gap="large-200">
 
       {/* Render based on submission state and mode */}
       {!submitted ? (
@@ -514,12 +501,11 @@ function ThankYouExtension() {
       ) : (
         <SubmittedView settings={settings} remainingMs={remainingMs} mode={settings?.mode} />
       )}
-    </BlockStack>
-  </View>
+    </s-stack>
+  </s-box>
   );
 }
 
-export default reactExtension(
-  'purchase.thank-you.block.render',
-  () => <ThankYouExtension />
-);
+export default function extension() {
+  render(<ThankYouExtension />, document.body);
+}

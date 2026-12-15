@@ -1,4 +1,4 @@
-import { View, BlockStack, Text, Image, Divider } from '@shopify/ui-extensions-react/checkout';
+import '@shopify/ui-extensions/preact';
 
 interface BasicModeViewProps {
   settings: {
@@ -9,45 +9,30 @@ interface BasicModeViewProps {
 }
 
 export function BasicModeView({ settings }: BasicModeViewProps) {
-  const UIComponents = {
-    View,
-    BlockStack,
-    Text,
-    Image,
-    Divider
-  };
-  
   return (
     <>
-      <UIComponents.BlockStack blockAlignment="center" inlineAlignment="center" spacing="base">
-        <UIComponents.BlockStack spacing="none" blockAlignment="center" inlineAlignment="center" alignment="center">
-          {settings.popupTitle && (
-            <UIComponents.Text size="large" emphasis="bold" alignment="center">
-              {settings.popupTitle}
-            </UIComponents.Text>
-          )}
+      <s-stack alignItems="center" gap="base">
+        <s-stack alignItems="center" gap="none">
+          {settings.popupTitle && <s-heading>{settings.popupTitle}</s-heading>}
           {settings.subtitleTop && (
-            <UIComponents.View style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', marginTop: 6 }}>
-              <UIComponents.Text size="small" appearance="subdued" alignment="center" style={{ textAlign: 'center' }}>
-                {settings.subtitleTop}
-              </UIComponents.Text>
-            </UIComponents.View>
+            <s-text type="small" color="subdued">
+              {settings.subtitleTop}
+            </s-text>
           )}
-        </UIComponents.BlockStack>
-      </UIComponents.BlockStack>
+        </s-stack>
+      </s-stack>
 
-      <UIComponents.Divider />
+      <s-divider />
 
-      {/* Banner - full width */}
-      <UIComponents.View cornerRadius="none" padding="none">
-        <UIComponents.BlockStack spacing="none" blockAlignment="center" inlineAlignment="center" alignment="center" style={{ width: '100%', alignItems: 'center' }}>
-          <UIComponents.Image
-            source={settings.bannerUrl || "https://closer-qq8c.vercel.app/give-away-banner.jpg"}
+      <s-box borderRadius="none" padding="none">
+        <s-stack alignItems="center" gap="none">
+          <s-image
+            src={settings.bannerUrl || 'https://closer-qq8c.vercel.app/give-away-banner.jpg'}
             alt="Banner"
-            fit="cover"
+            objectFit="cover"
           />
-        </UIComponents.BlockStack>
-      </UIComponents.View>
+        </s-stack>
+      </s-box>
     </>
   );
 }

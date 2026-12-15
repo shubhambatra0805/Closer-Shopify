@@ -9,16 +9,10 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
-  console.log('🎯 ========================================');
-  console.log('🎯 CALLBACK ENDPOINT HIT!');
-  console.log('🎯 Method:', req.method);
-  console.log('🎯 URL:', req.url);
-  console.log('🎯 Query params:', JSON.stringify(req.query));
-  console.log('🎯 ========================================');
-  
   try {
     console.log('🔄 Starting shopify.auth.callback...');
     const callbackResponse = await shopify.auth.callback({
+      expiring: true,
       rawRequest: req,
       rawResponse: res,
     });
@@ -31,88 +25,62 @@ export default async function handler(
       throw new Error('No session found');
     }
 
-    console.log('🔍 Callback received session:', {
-      shop: session.shop,
-      id: session.id,
-      isOnline: session.isOnline,
-      hasAccessToken: !!session.accessToken,
-      accessTokenLength: session.accessToken?.length || 0,
-      scope: session.scope,
-      state: session.state,
-    });
-
-    // CRITICAL: Verify this is an offline session
-    if (session.isOnline) {
-      console.error('❌ Callback received ONLINE session instead of OFFLINE!');
-    } else {
-      console.log('✅ Callback received OFFLINE session (correct)');
-    }
-    
-    if (!session.accessToken) {
-      console.error('❌ Callback session has NO ACCESS TOKEN!');
-    } else {
-      console.log('✅ Callback session has access token:', session.accessToken.substring(0, 20) + '...');
+    if (
+      session.isOnline ||
+      !session.accessToken ||
+      !session.expires ||
+      !session.refreshToken ||
+      !session.refreshTokenExpires
+    ) {
+      throw new Error('Shopify did not return a complete expiring offline session');
     }
 
     // Persist the session (store offline session and set cookie for subsequent requests)
-    try {
-      const stored = await storeSession(session);
-      if (stored) {
-        console.log('✅ Session persisted for shop:', session.shop, 'accessTokenPresent:', !!session.accessToken);
-      } else {
-        console.warn('⚠️ Session persistence returned false for shop:', session.shop);
-      }
-
-      // Set a session cookie so server can fall back to cookie-based auth if needed
-      try {
-        setSessionCookie(res, session);
-        console.log('✅ Session cookie set for shop:', session.shop);
-      } catch (cookieErr) {
-        console.warn('⚠️ Failed to set session cookie:', cookieErr);
-      }
-    } catch (err) {
-      console.error('Error persisting session:', err);
+    const stored = await storeSession(session);
+    if (!stored) {
+      throw new Error(`Failed to persist Shopify session for ${session.shop}`);
     }
-        // Programmatically register compliance webhooks (best-effort) for the shop.
-        // Note: These handlers only log the webhook; actual data removal/response logic must be implemented properly.
-        try {
-          shopify.webhooks.addHandlers({
-            CUSTOMERS_DATA_REQUEST: {
-              deliveryMethod: 'http' as any,
-              callbackUrl: '/api/webhooks/customers/data_request',
-              callback: async (topic: string, shop: string, body: string) => {
-                console.log('CUSTOMERS_DATA_REQUEST webhook:', shop, topic, body?.length);
-              },
-            },
-            CUSTOMERS_REDACT: {
-              deliveryMethod: 'http' as any,
-              callbackUrl: '/api/webhooks/customers/redact',
-              callback: async (topic: string, shop: string, body: string) => {
-                console.log('CUSTOMERS_REDACT webhook:', shop, topic);
-              },
-            },
-            SHOP_REDACT: {
-              deliveryMethod: 'http' as any,
-              callbackUrl: '/api/webhooks/shop/redact',
-              callback: async (topic: string, shop: string, body: string) => {
-                console.log('SHOP_REDACT webhook:', shop, topic);
-              },
-            },
-            APP_UNINSTALLED: {
-              deliveryMethod: 'http' as any,
-              callbackUrl: '/api/webhooks/app/uninstalled',
-              callback: async (topic: string, shop: string, body: string) => {
-                console.log('APP_UNINSTALLED webhook:', shop, topic);
-              },
-            },
-          });
+    setSessionCookie(res, session);
 
-          // Now attempt to register all handlers for the session
-          await shopify.webhooks.register({ session });
-          console.log('✅ Mandatory compliance webhooks registered via SDK');
-        } catch (err) {
-          console.error('Error registering compliance webhooks:', err);
-        }
+    // Programmatically register compliance webhooks (best-effort) for the shop.
+    // Note: These handlers only log the webhook; actual data removal/response logic must be implemented properly.
+    try {
+      shopify.webhooks.addHandlers({
+        CUSTOMERS_DATA_REQUEST: {
+          deliveryMethod: 'http' as any,
+          callbackUrl: '/api/webhooks/customers/data_request',
+          callback: async (topic: string, shop: string, body: string) => {
+            console.log('CUSTOMERS_DATA_REQUEST webhook:', shop, topic, body?.length);
+          },
+        },
+        CUSTOMERS_REDACT: {
+          deliveryMethod: 'http' as any,
+          callbackUrl: '/api/webhooks/customers/redact',
+          callback: async (topic: string, shop: string, body: string) => {
+            console.log('CUSTOMERS_REDACT webhook:', shop, topic);
+          },
+        },
+        SHOP_REDACT: {
+          deliveryMethod: 'http' as any,
+          callbackUrl: '/api/webhooks/shop/redact',
+          callback: async (topic: string, shop: string, body: string) => {
+            console.log('SHOP_REDACT webhook:', shop, topic);
+          },
+        },
+        APP_UNINSTALLED: {
+          deliveryMethod: 'http' as any,
+          callbackUrl: '/api/webhooks/app/uninstalled',
+          callback: async (topic: string, shop: string, body: string) => {
+            console.log('APP_UNINSTALLED webhook:', shop, topic);
+          },
+        },
+      });
+
+      await shopify.webhooks.register({ session });
+      console.log('✅ Mandatory compliance webhooks registered via SDK');
+    } catch (err) {
+      console.error('Error registering compliance webhooks:', err);
+    }
 
     // Check if this is a first-time install
     const shopDomain = session.shop;

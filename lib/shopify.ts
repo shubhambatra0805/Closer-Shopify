@@ -1,6 +1,7 @@
 import '@shopify/shopify-api/adapters/node';
-import { shopifyApi, LATEST_API_VERSION, Session } from '@shopify/shopify-api';
+import { shopifyApi, Session } from '@shopify/shopify-api';
 import { storeSession, loadSession, deleteSession } from './session-storage';
+import { SHOPIFY_API_VERSION } from './shopify-api-version';
 
 const shopify = shopifyApi({
   apiKey: process.env.SHOPIFY_API_KEY!,
@@ -8,7 +9,7 @@ const shopify = shopifyApi({
   scopes: process.env.SHOPIFY_SCOPES?.split(',') || [],
   hostName: process.env.HOST?.replace(/https?:\/\//, '') || '',
   hostScheme: 'https',
-  apiVersion: LATEST_API_VERSION,
+  apiVersion: SHOPIFY_API_VERSION,
   isEmbeddedApp: true,
   isCustomStoreApp: false,
   // Configure session storage

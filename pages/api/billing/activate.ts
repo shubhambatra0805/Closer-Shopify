@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import shopify from '../../../lib/shopify';
-import { getSessionFromRequest } from '../../../lib/auth-helpers';
-import { loadSession } from '../../../lib/session-storage';
+import { getValidOfflineSession } from '../../../lib/shopify-token';
+import { validateShopDomain } from '../../../lib/auth-helpers';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
@@ -14,7 +14,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     const { charge_id, shop } = req.query;
 
-    if (!charge_id || !shop) {
+    if (!charge_id || !shop || typeof shop !== 'string' || !validateShopDomain(shop)) {
       console.error('❌ Missing required parameters:', { charge_id, shop });
       return res.status(400).json({ error: 'Missing charge_id or shop parameter' });
     }
@@ -22,8 +22,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     console.log(`📦 Activating charge ${charge_id} for shop ${shop}`);
 
     // Load session for the shop
-    const sessionId = `offline_${shop}`;
-    const session = await loadSession(sessionId);
+    const session = await getValidOfflineSession(shop);
     
     if (!session) {
       console.error('No session found for shop:', shop);

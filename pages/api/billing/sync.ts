@@ -16,7 +16,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     const session = await getSessionFromRequest(req);
     
-    if (!session) {
+    if (!session?.accessToken) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 

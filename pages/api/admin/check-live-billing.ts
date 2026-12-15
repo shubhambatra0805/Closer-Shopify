@@ -1,9 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { db, collections } from '../../../lib/firestore';
-import Cryptr from 'cryptr';
 import { isSuperAdminAuthenticated } from '../../../lib/super-admin-auth';
-
-const cryptr = new Cryptr(process.env.ENCRYPTION_SECRET || 'default-secret-key');
+import { getValidOfflineSession } from '../../../lib/shopify-token';
+import { validateShopDomain } from '../../../lib/auth-helpers';
+import { SHOPIFY_API_VERSION } from '../../../lib/shopify-api-version';
 
 /**
  * Check live billing status from Shopify for a shop
@@ -22,7 +22,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const { shop } = req.body;
 
-    if (!shop) {
+    if (!shop || typeof shop !== 'string' || !validateShopDomain(shop)) {
       return res.status(400).json({ error: 'Shop domain is required' });
     }
 
@@ -43,50 +43,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
     }
 
-    // Get access token from session
-    const sessionDoc = await db.collection(collections.sessions).doc(`offline_${shop}`).get();
-    
-    if (!sessionDoc.exists) {
-      // Try without offline_ prefix
-      const altSessionDoc = await db.collection(collections.sessions).doc(shop).get();
-      if (!altSessionDoc.exists) {
-        return res.status(404).json({ error: 'No session found for shop' });
-      }
-      const altSessionData = altSessionDoc.data();
-      
-      // Decrypt session data
-      try {
-        const decrypted = cryptr.decrypt(altSessionData?.data || '');
-        const sessionInfo = JSON.parse(decrypted);
-        
-        if (!sessionInfo.accessToken) {
-          return res.status(404).json({ error: 'No access token found in session' });
-        }
-        
-        return await queryShopifySubscription(shop, sessionInfo.accessToken, subscriptionId, res);
-      } catch (decryptError) {
-        console.error('Failed to decrypt session:', decryptError);
-        return res.status(500).json({ error: 'Failed to decrypt session data' });
-      }
+    const session = await getValidOfflineSession(shop);
+    if (!session?.accessToken) {
+      return res.status(404).json({ error: 'No valid session found for shop' });
     }
 
-    const sessionData = sessionDoc.data();
-    
-    // Decrypt session data
-    try {
-      const decrypted = cryptr.decrypt(sessionData?.data || '');
-      const sessionInfo = JSON.parse(decrypted);
-      
-      if (!sessionInfo.accessToken) {
-        return res.status(404).json({ error: 'No access token found in session' });
-      }
-      
-      return await queryShopifySubscription(shop, sessionInfo.accessToken, subscriptionId, res);
-    } catch (decryptError) {
-      console.error('Failed to decrypt session:', decryptError);
-      return res.status(500).json({ error: 'Failed to decrypt session data' });
-    }
-
+    return await queryShopifySubscription(shop, session.accessToken, subscriptionId, res);
   } catch (error: any) {
     console.error('Error checking live billing:', error);
     return res.status(500).json({ 
@@ -134,7 +96,7 @@ async function queryShopifySubscription(
   `;
 
   try {
-    const response = await fetch(`https://${shop}/admin/api/2025-10/graphql.json`, {
+    const response = await fetch(`https://${shop}/admin/api/${SHOPIFY_API_VERSION}/graphql.json`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

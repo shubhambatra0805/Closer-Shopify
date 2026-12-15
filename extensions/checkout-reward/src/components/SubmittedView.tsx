@@ -1,11 +1,4 @@
-import {
-  View,
-  BlockStack,
-  Text,
-  Divider,
-  Link,
-  Button,
-} from '@shopify/ui-extensions-react/checkout';
+import '@shopify/ui-extensions/preact';
 
 interface SubmittedViewProps {
   settings: {
@@ -23,88 +16,69 @@ interface SubmittedViewProps {
 }
 
 export function SubmittedView({ settings, remainingMs, mode }: SubmittedViewProps) {
-  // Debug logging
-  console.log('SubmittedView - mode:', mode);
-  console.log('SubmittedView - couponCode:', settings.couponCode);
-  console.log('SubmittedView - couponCodeTitle:', settings.couponCodeTitle);
-  
   return (
-    <BlockStack spacing="base" inlineAlignment="center">
-      {/* 1. Title */}
-      <Text size="large" emphasis="bold" alignment="center">
-        {settings.submittedTitle || '🎉 Entry Submitted!'}
-      </Text>
+    <s-stack alignItems="center" gap="base">
+      <s-heading>{settings.submittedTitle || '🎉 Entry Submitted!'}</s-heading>
 
-      {/* 2. Subtitle */}
-      <Text size="medium" alignment="center">
+      <s-text>
         {settings.submittedSubtitle || 'Thank you for entering! Good luck! 🍀'}
-      </Text>
+      </s-text>
 
-      {/* 3. Divider */}
-      <Divider />
+      <s-divider />
 
-      {/* 4. Countdown text + timer (days and hours only) - Hidden for coupon-code mode */}
-      {/* For coupon-code mode, show coupon code here instead of countdown */}
       {mode === 'coupon-code' ? (
-        // Coupon Code Display
         settings.couponCode ? (
-          <>
-            <BlockStack spacing="tight" inlineAlignment="center">
-              <Text size="medium" emphasis="bold" alignment="center">
-                {settings.couponCodeTitle || '🎁 Your Coupon Code'}
-              </Text>
-              <View style={{ 
-                padding: 12, 
-                backgroundColor: '#f0f0f0', 
-                borderRadius: 8, 
-                border: '2px dashed #333'
-              }}>
-                <Text size="large" emphasis="bold" alignment="center" style={{ letterSpacing: 2 }}>
-                  {settings.couponCode}
-                </Text>
-              </View>
-              <Text size="small" appearance="subdued" alignment="center">
-                Copy this code and apply at checkout
-              </Text>
-            </BlockStack>
-          </>
+          <s-stack alignItems="center" gap="small-200">
+            <s-text type="strong">
+              {settings.couponCodeTitle || '🎁 Your Coupon Code'}
+            </s-text>
+            <s-box
+              background="subdued"
+              border="base base dashed"
+              borderRadius="base"
+              padding="base"
+            >
+              <s-text type="strong">{settings.couponCode}</s-text>
+            </s-box>
+            <s-text type="small" color="subdued">
+              Copy this code and apply at checkout
+            </s-text>
+          </s-stack>
         ) : (
-          <Text size="small" appearance="subdued" alignment="center">
+          <s-text type="small" color="subdued">
             No coupon code configured
-          </Text>
+          </s-text>
         )
       ) : (
-        // Countdown Timer Display
-        <>
-          <BlockStack spacing="tight" inlineAlignment="center">
-            <Text size="medium" alignment="center">
-              {settings.submittedCountdownText || 'Winner announced in'}
-            </Text>
-            <Text size="large" emphasis="bold" alignment="center">
-              {(() => {
-                const days = Math.floor(remainingMs / (1000 * 60 * 60 * 24));
-                const hours = Math.floor((remainingMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-                return `${days}d : ${hours}h`;
-              })()}
-            </Text>
-          </BlockStack>
-        </>
+        <s-stack alignItems="center" gap="small-200">
+          <s-text>
+            {settings.submittedCountdownText || 'Winner announced in'}
+          </s-text>
+          <s-text type="strong">
+            {(() => {
+              const days = Math.floor(remainingMs / (1000 * 60 * 60 * 24));
+              const hours = Math.floor(
+                (remainingMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60),
+              );
+              return `${days}d : ${hours}h`;
+            })()}
+          </s-text>
+        </s-stack>
       )}
 
-      {/* 5. Divider */}
-      <Divider />
+      <s-divider />
 
-      {/* 6. Follow instruction text (small, subdued) + Instagram link button */}
-      <BlockStack spacing="tight" inlineAlignment="center">
-        <Text size="small" appearance="subdued" alignment="center">
-          {settings.submittedFollowInstruction || 'Follow us on Instagram for updates!'}
-        </Text>
+      <s-stack alignItems="center" gap="small-200">
+        <s-text type="small" color="subdued">
+          {settings.submittedFollowInstruction ||
+            'Follow us on Instagram for updates!'}
+        </s-text>
         {settings.redirectUrl && (
-          <Link to={settings.redirectUrl} external>
-            <Button kind="secondary">{settings.followButtonText || 'Follow Us on Instagram'}</Button>
-          </Link>
+          <s-button href={settings.redirectUrl} variant="secondary">
+            {settings.followButtonText || 'Follow Us on Instagram'}
+          </s-button>
         )}
-      </BlockStack>
-    </BlockStack>
+      </s-stack>
+    </s-stack>
   );
 }

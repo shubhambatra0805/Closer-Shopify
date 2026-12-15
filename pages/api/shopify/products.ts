@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getSessionFromRequest } from '../../../lib/auth-helpers';
-import shopify, { Session } from '../../../lib/shopify';
+import shopify from '../../../lib/shopify';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
@@ -9,23 +9,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
-    const sessionData = await getSessionFromRequest(req);
+    const session = await getSessionFromRequest(req);
     
-    if (!sessionData) {
+    if (!session?.accessToken) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { shop, accessToken } = sessionData;
+    const { shop } = session;
     const limit = parseInt(req.query.limit as string) || 20;
-
-    // Create a proper Shopify Session object
-    const session = new Session({
-      id: `offline_${shop}`,
-      shop,
-      state: 'active',
-      isOnline: false,
-      accessToken: accessToken || '',
-    });
 
     // Fetch products using Shopify REST API
     const client = new shopify.clients.Rest({ session });

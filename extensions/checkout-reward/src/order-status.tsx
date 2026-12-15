@@ -1,23 +1,10 @@
+import '@shopify/ui-extensions/preact';
+import { render } from 'preact';
 import {
-  reactExtension,
-  View,
-  BlockStack,
-  InlineStack,
-  Image,
-  Text,
-  TextField,
-  Button,
-  Link,
-  Divider,
   useApi,
   useOrder,
-} from '@shopify/ui-extensions-react/customer-account';
-// import {
-  
-//   useOrder,
-// } from '@shopify/ui-extensions-react/checkout';
-
-import { useEffect, useState, useRef } from 'react';
+} from '@shopify/ui-extensions/customer-account/preact';
+import { useEffect, useState, useRef } from 'preact/hooks';
 
 import { DEFAULT_SETTINGS, SelectedProduct } from '../../../lib/defaultSettings';
 import { BasicModeView } from './components/BasicModeView';
@@ -59,7 +46,7 @@ interface Settings {
 // Order Status page component
 function OrderStatusExtension() {
   // const api = useApi();
-   const api = useApi();
+   const api = useApi<'customer-account.order-status.block.render'>();
   //  const order = useOrder();
 
   // console.log(order?.id);       // gid://shopify/Order/...
@@ -71,8 +58,8 @@ function OrderStatusExtension() {
   //   api?.orderConfirmation?.current?.order?.id
   // );
   // Access via any to avoid type issues in different extension targets
-  const sessionToken = (api as any).sessionToken;
-  const shop = (api as any).shop || '';
+  const sessionToken = api.sessionToken;
+  const shop = api.shop?.myshopifyDomain || '';
   const orderData = useOrder();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -434,12 +421,12 @@ function OrderStatusExtension() {
   console.log('Order Status - Rendering extension!');
   
   return (
-  <View
-    padding="loose"
-    cornerRadius="large"
+  <s-box
+    padding="large-200"
+    borderRadius="large-100"
     border="base"
   >
-    <BlockStack spacing="loose">
+    <s-stack gap="large-200">
 
       {/* Render based on submission state and mode */}
       {!submitted ? (
@@ -485,13 +472,12 @@ function OrderStatusExtension() {
       ) : (
         <SubmittedView settings={settings} remainingMs={remainingMs} mode={settings?.mode} />
       )}
-    </BlockStack>
-  </View>
+    </s-stack>
+  </s-box>
 );
 
 }
 
-export default reactExtension(
-  'customer-account.order-status.block.render',
-  () => <OrderStatusExtension />
-);
+export default function extension() {
+  render(<OrderStatusExtension />, document.body);
+}

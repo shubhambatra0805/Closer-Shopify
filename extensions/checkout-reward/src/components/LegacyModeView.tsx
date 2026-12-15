@@ -1,14 +1,4 @@
-import {
-  View,
-  BlockStack,
-  Text,
-  InlineStack,
-  Button,
-  TextField,
-  Link,
-  Image,
-  Divider,
-} from '@shopify/ui-extensions-react/checkout';
+import '@shopify/ui-extensions/preact';
 
 interface LegacyModeViewProps {
   settings: {
@@ -30,113 +20,102 @@ interface LegacyModeViewProps {
   submitting: boolean;
 }
 
-export function LegacyModeView({ settings, formValue, setFormValue, handleSubmit, submitting }: LegacyModeViewProps) {
+export function LegacyModeView({
+  settings,
+  formValue,
+  setFormValue,
+  handleSubmit,
+  submitting,
+}: LegacyModeViewProps) {
   return (
     <>
-      <BlockStack blockAlignment="center" inlineAlignment="center" spacing="base">
-        <BlockStack spacing="none" blockAlignment="center" inlineAlignment="center" alignment="center">
-          {settings.popupTitle && (
-            <Text size="large" emphasis="bold" alignment="center">
-              {settings.popupTitle}
-            </Text>
-          )}
+      <s-stack alignItems="center" gap="base">
+        <s-stack alignItems="center" gap="none">
+          {settings.popupTitle && <s-heading>{settings.popupTitle}</s-heading>}
           {settings.subtitleTop && (
-            <View padding="extraTight">
-              <Text size="small" appearance="subdued" alignment="center">
+            <s-box padding="small-200">
+              <s-text type="small" color="subdued">
                 {settings.subtitleTop}
-              </Text>
-            </View>
+              </s-text>
+            </s-box>
           )}
-        </BlockStack>
+        </s-stack>
 
-        {/* Banner if set and not hidden */}
         {settings.bannerUrl && !settings.hideBanner && (
-          <View padding="tight">
-            <Image source={settings.bannerUrl} alt="Banner" fit="cover" />
-          </View>
+          <s-box padding="small-200">
+            <s-image
+              src={settings.bannerUrl}
+              alt="Banner"
+              objectFit="cover"
+            />
+          </s-box>
         )}
-      </BlockStack>
+      </s-stack>
 
-      <Divider />
+      <s-divider />
 
-      {/* RULES LIST */}
-      <BlockStack spacing="tight" blockAlignment="center" inlineAlignment="center" alignment="center">
+      <s-stack alignItems="center" gap="small-200">
         {settings.rulesTitle && (
-          <Text size="medium" emphasis="bold" alignment="center">
-            {settings.rulesTitle}
-          </Text>
+          <s-text type="strong">{settings.rulesTitle}</s-text>
         )}
-
-        <BlockStack spacing="tight">
-          {(settings.giveawayRules || []).map((rule, idx) => (
-            <InlineStack key={`rule-${idx}`} spacing="tight" blockAlignment="start">
-              <View minInlineSize={28}>
-                <Text size="small" appearance="subdued">
-                  {idx + 1}.
-                </Text>
-              </View>
-              <View>
-                <Text size="small">{rule}</Text>
-              </View>
-            </InlineStack>
+        <s-stack gap="small-200">
+          {(settings.giveawayRules || []).map((rule, index) => (
+            <s-stack
+              key={`rule-${index}`}
+              direction="inline"
+              gap="small-200"
+              alignItems="start"
+            >
+              <s-box minInlineSize="28px">
+                <s-text type="small" color="subdued">
+                  {index + 1}.
+                </s-text>
+              </s-box>
+              <s-text type="small">{rule}</s-text>
+            </s-stack>
           ))}
-        </BlockStack>
-      </BlockStack>
+        </s-stack>
+      </s-stack>
 
-      <Divider />
+      <s-divider />
 
-      {/* FORM */}
-      <BlockStack spacing="loose" alignment="center">
+      <s-stack alignItems="center" gap="large-200">
         {settings.formFieldLabel && (
-          <TextField
+          <s-text-field
             label={settings.formFieldLabel}
             value={formValue}
-            onChange={setFormValue}
+            onChange={(event) =>
+              setFormValue(
+                (event.currentTarget as EventTarget & { value: string }).value,
+              )
+            }
             prefix="@"
           />
         )}
-        <BlockStack spacing="none" blockAlignment="center" inlineAlignment="center" alignment="center">
-          {settings?.redirectUrl ? (
-            <Link to={settings.redirectUrl} external>
-              <Button
-                kind="primary"
-                onPress={handleSubmit}
-                loading={submitting}
-                disabled={submitting}
-                aria-label="Submit entry"
-              >
-                {settings.submitButtonText || 'Submit'}
-              </Button>
-            </Link>
-          ) : (
-            <Button
-              kind="primary"
-              onPress={handleSubmit}
-              loading={submitting}
-              disabled={submitting}
-              aria-label="Submit entry"
-            >
-              {settings.submitButtonText || 'Submit'}
-            </Button>
-          )}
-
-          {settings.subtitleBottom && (
-            <View padding="tight">
-              <Text size="small" appearance="subdued" alignment="center">
-                {settings.subtitleBottom}
-              </Text>
-            </View>
-          )}
-
-          {settings.socialProofSubtitle && (
-            <View padding="tight">
-              <Text size="small" emphasis="bold" alignment="center">
-                {settings.socialProofSubtitle}
-              </Text>
-            </View>
-          )}
-        </BlockStack>
-      </BlockStack>
+        <s-button
+          variant="primary"
+          onClick={handleSubmit}
+          loading={submitting}
+          disabled={submitting}
+          href={settings.redirectUrl}
+          accessibilityLabel="Submit entry"
+          inlineSize="fill"
+        >
+          {settings.submitButtonText || 'Submit'}
+        </s-button>
+        {settings.subtitleBottom && (
+          <s-box padding="small-200">
+            <s-text type="small" color="subdued">
+              {settings.subtitleBottom}
+            </s-text>
+          </s-box>
+        )}
+        {settings.socialProofSubtitle && (
+          <s-box padding="small-200">
+            <s-text type="strong">{settings.socialProofSubtitle}</s-text>
+          </s-box>
+        )}
+      </s-stack>
     </>
   );
 }
